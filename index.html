@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Public Speaking Practice Platform</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 600px;
+            background: white;
+            margin: 40px auto;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        h1, h2 {
+            text-align: center;
+        }
+
+        button {
+            padding: 10px 15px;
+            margin: 8px 4px;
+            border: none;
+            border-radius: 6px;
+            background: #4a90e2;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #357abd;
+        }
+
+        .timer {
+            font-size: 40px;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        textarea {
+            width: 100%;
+            height: 80px;
+            margin-top: 10px;
+        }
+
+        .card {
+            background: #f0f2f5;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- HOME -->
+<div class="container" id="home" style="display:block;">
+    <h1>Public Speaking Practice</h1>
+
+    <p>Select difficulty:</p>
+    <select id="difficulty">
+        <option value="beginner">Beginner</option>
+        <option value="intermediate">Intermediate</option>
+        <option value="advanced">Advanced</option>
+    </select>
+
+    <br><br>
+    <button onclick="generatePrompt()">Start Practice</button>
+    <button onclick="showSection('history')">View My Feedback</button>
+</div>
+
+<!-- TIMER -->
+<div class="container" id="timer">
+    <h2>Prompt</h2>
+    <p id="currentPrompt"></p>
+
+    <div class="timer" id="timerDisplay">02:00</div>
+
+    <button onclick="startTimer()">Start</button>
+    <button onclick="pauseTimer()">Pause</button>
+    <button onclick="resetTimer()">Reset</button>
+    <br>
+    <button onclick="showSection('feedback')">Next: Feedback</button>
+</div>
+
+<!-- FEEDBACK -->
+<div class="container" id="feedback">
+    <h2>Self-Reflection</h2>
+
+    <label><input type="checkbox" id="clarity"> I was clear</label><br>
+    <label><input type="checkbox" id="confidence"> I sounded confident</label><br>
+    <label><input type="checkbox" id="timing"> I managed my time well</label><br>
+
+    <textarea id="notes" placeholder="What went well? What can improve?"></textarea>
+
+    <br>
+    <button onclick="submitFeedback()">Save Feedback</button>
+</div>
+
+<!-- HISTORY -->
+<div class="container" id="history">
+    <h2>Your Practice History</h2>
+    <div id="historyList"></div>
+    <button onclick="showSection('home')">Back Home</button>
+</div>
+
+<script>
+    let currentPrompt = "";
+    let timer;
+    let timeLeft = 120;
+
+    const prompts = {
+        beginner: [
+            "Introduce yourself.",
+            "Talk about your favorite food.",
+            "Describe your best friend."
+        ],
+        intermediate: [
+            "Describe a challenge you overcame.",
+            "Explain a hobby you love.",
+            "Talk about a person who inspires you."
+        ],
+        advanced: [
+            "Should public speaking be taught in schools?",
+            "Describe a social issue you care about.",
+            "Talk about a moment that changed you."
+        ]
+    };
+
+    function showSection(id) {
+        document.querySelectorAll('.container').forEach(div => div.style.display = 'none');
+        document.getElementById(id).style.display = 'block';
+        if (id === "history") loadHistory();
+    }
+
+    function generatePrompt() {
+        const level = document.getElementById("difficulty").value;
+        const list = prompts[level];
+        currentPrompt = list[Math.floor(Math.random() * list.length)];
+        document.getElementById("currentPrompt").innerText = currentPrompt;
+        resetTimer();
+        showSection("timer");
+    }
+
+    function startTimer() {
+        if (timer) return;
+        timer = setInterval(() => {
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                timer = null;
+                return;
+            }
+            timeLeft--;
+            updateTimer();
+        }, 1000);
+    }
+
+    function pauseTimer() {
+        clearInterval(timer);
+        timer = null;
+    }
+
+    function resetTimer() {
+        pauseTimer();
+        timeLeft = 120;
+        updateTimer();
+    }
+
+    function updateTimer() {
+        const minutes = String(Math.floor(timeLeft / 60)).padStart(2, "0");
+        const seconds = String(timeLeft % 60).padStart(2, "0");
+        document.getElementById("timerDisplay").innerText = `${minutes}:${seconds}`;
+    }
+
+    function submitFeedback() {
+        const feedback = {
+            prompt: currentPrompt,
+            date: new Date().toLocaleString(),
+            clarity: document.getElementById("clarity").checked,
+            confidence: document.getElementById("confidence").checked,
+            timing: document.getElementById("timing").checked,
+            notes: document.getElementById("notes").value
+        };
+
+        const history = JSON.parse(localStorage.getItem("practiceHistory")) || [];
+        history.push(feedback);
+        localStorage.setItem("practiceHistory", JSON.stringify(history));
+
+        alert("Feedback saved!");
+        document.getElementById("notes").value = "";
+        document.querySelectorAll("input[type=checkbox]").forEach(cb => cb.checked = false);
+        showSection("home");
+    }
+
+    function loadHistory() {
+        const history = JSON.parse(localStorage.getItem("practiceHistory")) || [];
+        const div = document.getElementById("historyList");
+        div.innerHTML = "";
+
+        if (history.length === 0) {
+            div.innerHTML = "<p>No practice sessions yet.</p>";
+            return;
+        }
+
+        history.forEach((h, i) => {
+            div.innerHTML += `
+                <div class="card">
+                    <strong>Session ${i + 1}</strong><br>
+                    <em>${h.date}</em><br>
+                    <strong>Prompt:</strong> ${h.prompt}<br>
+                    Clarity: ${h.clarity ? "✔" : "✖"} |
+                    Confidence: ${h.confidence ? "✔" : "✖"} |
+                    Timing: ${h.timing ? "✔" : "✖"}<br>
+                    Notes: ${h.notes || "—"}
+                </div>
+            `;
+        });
+    }
+</script>
+
+</body>
+</html>
